@@ -1,56 +1,56 @@
 {
   "depot": {
     "id": "depot-1",
-    "name": "東京営業所",
-    "lat": 35.681236,
-    "lng": 139.767125
+    "name": "Monaco Depot",
+    "lat": 43.7384,
+    "lng": 7.4246
   },
   "customers": [
     {
       "id": "c1",
-      "name": "丸の内 1",
-      "lat": 35.6842,
-      "lng": 139.7638,
+      "name": "Monte Carlo 1",
+      "lat": 43.7392,
+      "lng": 7.4261,
       "demand": 3,
       "note": "午前希望"
     },
     {
       "id": "c2",
-      "name": "日本橋 2",
-      "lat": 35.6831,
-      "lng": 139.7742,
+      "name": "Port Hercule 2",
+      "lat": 43.7374,
+      "lng": 7.4274,
       "demand": 4,
       "note": ""
     },
     {
       "id": "c3",
-      "name": "神田 3",
-      "lat": 35.6916,
-      "lng": 139.7709,
+      "name": "La Condamine 3",
+      "lat": 43.7351,
+      "lng": 7.4216,
       "demand": 2,
       "note": ""
     },
     {
       "id": "c4",
-      "name": "秋葉原 4",
-      "lat": 35.6984,
-      "lng": 139.773,
+      "name": "Monaco-Ville 4",
+      "lat": 43.7313,
+      "lng": 7.4197,
       "demand": 5,
       "note": "納品口 B"
     },
     {
       "id": "c5",
-      "name": "上野 5",
-      "lat": 35.7138,
-      "lng": 139.7773,
+      "name": "Larvotto 5",
+      "lat": 43.7502,
+      "lng": 7.4385,
       "demand": 2,
       "note": ""
     },
     {
       "id": "c6",
-      "name": "浅草 6",
-      "lat": 35.711,
-      "lng": 139.7966,
+      "name": "Fontvieille 6",
+      "lat": 43.7279,
+      "lng": 7.4106,
       "demand": 3,
       "note": ""
     }
@@ -74,9 +74,11 @@
   ],
   "options": {
     "solver": "ortools",
+    "matrix_provider": "osrm",
+    "optimization_target": "duration",
     "time_limit_seconds": 10,
     "allow_unassigned_customers": true,
-    "distance_unit": "haversine_km",
-    "drop_penalty": 1000000000
+    "drop_penalty": 1000000000,
+    "osrm_profile": "driving"
   }
 }

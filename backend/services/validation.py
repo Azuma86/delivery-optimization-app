@@ -53,7 +53,7 @@ def validate_problem_definition(problem: ProblemDefinition) -> ValidationResult:
             errors.append(f"車両「{vehicle.name or vehicle.id}」の積載量は1以上で入力してください。")
         total_capacity += max(vehicle.capacity, 0)
 
-    if problem.vehicles and total_capacity < total_demand:
+    if problem.vehicles and total_capacity < total_demand and not problem.options.allow_unassigned_customers:
         errors.append(
             f"車両容量が不足しています。総需要量 {total_demand} に対して、総積載量は {total_capacity} です。"
         )

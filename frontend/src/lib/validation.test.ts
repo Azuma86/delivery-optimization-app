@@ -18,6 +18,7 @@ describe("validateProblem", () => {
   it("reports capacity shortages", () => {
     const problem = createSampleProblem();
     problem.vehicles = [{ id: "v1", name: "車両1", capacity: 1 }];
+    problem.options.allow_unassigned_customers = false;
 
     expect(validateProblem(problem).some((message) => message.includes("車両容量が不足"))).toBe(true);
   });

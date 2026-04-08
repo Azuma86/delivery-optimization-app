@@ -66,7 +66,7 @@ export function validateProblem(problem: ProblemDefinition): string[] {
     totalCapacity += Math.max(vehicle.capacity, 0);
   }
 
-  if (problem.vehicles.length > 0 && totalCapacity < totalDemand) {
+  if (problem.vehicles.length > 0 && totalCapacity < totalDemand && !problem.options.allow_unassigned_customers) {
     errors.push(
       `車両容量が不足しています。総需要量 ${totalDemand} に対して、総積載量は ${totalCapacity} です。`
     );

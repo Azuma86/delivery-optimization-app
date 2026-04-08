@@ -38,10 +38,12 @@ class Vehicle(AppBaseModel):
 
 class SolveOptions(AppBaseModel):
     solver: str = "ortools"
+    matrix_provider: str = "osrm"
+    optimization_target: Literal["distance", "duration"] = "duration"
     time_limit_seconds: int = 10
     allow_unassigned_customers: bool = True
-    distance_unit: Literal["haversine_km", "euclidean"] = "haversine_km"
     drop_penalty: int = 1_000_000_000
+    osrm_profile: str = "driving"
 
 
 class ProblemDefinition(AppBaseModel):
@@ -65,14 +67,17 @@ class Route(AppBaseModel):
     vehicle_id: str
     vehicle_name: str
     distance: float
+    duration_seconds: int
     load: int
     capacity: int
+    utilization_rate: float
     stops: list[RouteStop] = Field(default_factory=list)
     path: list[LocationPoint] = Field(default_factory=list)
 
 
 class SolveSummary(AppBaseModel):
     total_distance: float = 0.0
+    total_duration_seconds: int = 0
     used_vehicles: int = 0
     total_deliveries: int = 0
     total_load: int = 0

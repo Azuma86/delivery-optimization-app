@@ -4,6 +4,8 @@ backend/.mypy_cache/
 frontend/.next/
 frontend/node_modules/
 frontend/coverage/
+osrm-data/*
+!osrm-data/.gitkeep
 *.pyc
 *.pyo
 *.pyd

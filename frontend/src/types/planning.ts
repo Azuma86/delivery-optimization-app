@@ -1,5 +1,4 @@
 export type SolverName = "ortools";
-export type DistanceUnit = "haversine_km" | "euclidean";
 export type SolveStatus = "success" | "warning" | "error";
 
 export type Depot = {
@@ -26,10 +25,12 @@ export type Vehicle = {
 
 export type SolveOptions = {
   solver: SolverName;
+  matrix_provider: "osrm";
+  optimization_target: "distance" | "duration";
   time_limit_seconds: number;
   allow_unassigned_customers: boolean;
-  distance_unit: DistanceUnit;
   drop_penalty: number;
+  osrm_profile: string;
 };
 
 export type ProblemDefinition = {
@@ -58,14 +59,17 @@ export type Route = {
   vehicle_id: string;
   vehicle_name: string;
   distance: number;
+  duration_seconds: number;
   load: number;
   capacity: number;
+  utilization_rate: number;
   stops: RouteStop[];
   path: LocationPoint[];
 };
 
 export type SolveSummary = {
   total_distance: number;
+  total_duration_seconds: number;
   used_vehicles: number;
   total_deliveries: number;
   total_load: number;

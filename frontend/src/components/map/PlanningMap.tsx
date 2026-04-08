@@ -21,7 +21,7 @@ type PlanningMapProps = {
 };
 
 const routeColors = ["#0f5b78", "#d97342", "#3d7a5f", "#9d5f2e", "#6b7280", "#0b84a5"];
-const defaultCenter: LatLngExpression = [35.681236, 139.767125];
+const defaultCenter: LatLngExpression = [43.7384, 7.4246];
 
 function createMarkerIcon(kind: "depot" | "customer", label: string, selected: boolean) {
   return divIcon({

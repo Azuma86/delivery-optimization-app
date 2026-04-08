@@ -11,7 +11,7 @@ from domain.models import (
     SolveResponse,
     SolveSummary,
 )
-from services.distance import build_distance_matrix, build_locations
+from matrix.base import MatrixProvider, MatrixProviderError
 from services.validation import validate_problem_definition
 from solver.base import Solver
 
@@ -26,6 +26,9 @@ else:
 
 
 class ORToolsCVRPSolver(Solver):
+    def __init__(self, matrix_provider: MatrixProvider) -> None:
+        self.matrix_provider = matrix_provider
+
     def solve(self, problem: ProblemDefinition) -> SolveResponse:
         validation = validate_problem_definition(problem)
         if not validation.valid:
@@ -40,8 +43,13 @@ class ORToolsCVRPSolver(Solver):
             )
 
         start_time = perf_counter()
-        locations = build_locations(problem)
-        distance_matrix = build_distance_matrix(problem)
+        try:
+            matrix_data = self.matrix_provider.build_matrices(problem)
+        except MatrixProviderError as exc:
+            return SolveResponse(status="error", violations=[str(exc)])
+
+        locations = [problem.depot, *problem.customers]
+        objective_matrix = matrix_data.objective_matrix(problem.options.optimization_target)
         demands = [0, *[customer.demand for customer in problem.customers]]
         capacities = [vehicle.capacity for vehicle in problem.vehicles]
 
@@ -51,7 +59,7 @@ class ORToolsCVRPSolver(Solver):
         def distance_callback(from_index: int, to_index: int) -> int:
             from_node = manager.IndexToNode(from_index)
             to_node = manager.IndexToNode(to_index)
-            return distance_matrix[from_node][to_node]
+            return objective_matrix[from_node][to_node]
 
         transit_callback_index = routing.RegisterTransitCallback(distance_callback)
         routing.SetArcCostEvaluatorOfAllVehicles(transit_callback_index)
@@ -99,11 +107,13 @@ class ORToolsCVRPSolver(Solver):
 
         routes: list[Route] = []
         total_distance_m = 0
+        total_duration_s = 0
         total_load = 0
 
         for vehicle_index, vehicle in enumerate(problem.vehicles):
             index = routing.Start(vehicle_index)
             route_distance_m = 0
+            route_duration_s = 0
             route_load = 0
             route_stops = [
                 RouteStop(
@@ -121,7 +131,8 @@ class ORToolsCVRPSolver(Solver):
                 next_index = solution.Value(routing.NextVar(index))
                 from_node = manager.IndexToNode(index)
                 to_node = manager.IndexToNode(next_index)
-                route_distance_m += distance_matrix[from_node][to_node]
+                route_distance_m += matrix_data.distance_matrix_m[from_node][to_node]
+                route_duration_s += matrix_data.duration_matrix_s[from_node][to_node]
 
                 if not routing.IsEnd(next_index):
                     customer = problem.customers[to_node - 1]
@@ -157,6 +168,7 @@ class ORToolsCVRPSolver(Solver):
             route_path.append(LocationPoint(lat=problem.depot.lat, lng=problem.depot.lng))
 
             total_distance_m += route_distance_m
+            total_duration_s += route_duration_s
             total_load += route_load
 
             routes.append(
@@ -164,8 +176,10 @@ class ORToolsCVRPSolver(Solver):
                     vehicle_id=vehicle.id,
                     vehicle_name=vehicle.name,
                     distance=round(route_distance_m / 1000, 2),
+                    duration_seconds=route_duration_s,
                     load=route_load,
                     capacity=vehicle.capacity,
+                    utilization_rate=round((route_load / vehicle.capacity) * 100, 1),
                     stops=route_stops,
                     path=route_path,
                 )
@@ -184,6 +198,7 @@ class ORToolsCVRPSolver(Solver):
             status=status,
             summary=SolveSummary(
                 total_distance=round(total_distance_m / 1000, 2),
+                total_duration_seconds=total_duration_s,
                 used_vehicles=len(routes),
                 total_deliveries=len(problem.customers) - len(unassigned_customers),
                 total_load=total_load,

@@ -39,6 +39,21 @@ function formatNumber(value: number, fractionDigits = 1) {
   }).format(value);
 }
 
+function formatDuration(totalSeconds: number) {
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.round((totalSeconds % 3600) / 60);
+
+  if (hours === 0) {
+    return `${minutes}分`;
+  }
+
+  if (minutes === 0) {
+    return `${hours}時間`;
+  }
+
+  return `${hours}時間${minutes}分`;
+}
+
 function makeCustomerId(existingCount: number) {
   return `customer-${Date.now()}-${existingCount + 1}`;
 }
@@ -136,7 +151,7 @@ export function PlannerApp() {
   function updateDepot(patch: Partial<Depot>) {
     updateProblem((current) => {
       if (!current.depot) {
-        current.depot = { id: "depot-1", name: "拠点", lat: 35.681236, lng: 139.767125 };
+        current.depot = { id: "depot-1", name: "拠点", lat: 43.7384, lng: 7.4246 };
       }
       current.depot = { ...current.depot, ...patch };
       return current;
@@ -323,15 +338,13 @@ export function PlannerApp() {
               <button
                 type="button"
                 className="secondary-button"
-                onClick={() =>
-                  addCustomerAt(problem.depot?.lat ?? 35.681236, (problem.depot?.lng ?? 139.767125) + 0.01)
-                }
+                onClick={() => addCustomerAt(problem.depot?.lat ?? 43.7384, (problem.depot?.lng ?? 7.4246) + 0.01)}
               >
                 配送先を1件追加
               </button>
             </div>
             <p className="helper-text">
-              地図をクリックすると、選択中の対象を追加します。マーカーはドラッグして位置変更できます。
+              地図をクリックすると、選択中の対象を追加します。道路距離・所要時間は OSRM から取得します。
             </p>
           </section>
 
@@ -610,6 +623,22 @@ export function PlannerApp() {
             <div className="field-grid">
               <div className="field-grid two-columns">
                 <div className="field-group">
+                  <label htmlFor="optimization-target">最適化基準</label>
+                  <select
+                    id="optimization-target"
+                    value={problem.options.optimization_target}
+                    onChange={(event) =>
+                      updateProblem((current) => {
+                        current.options.optimization_target = event.target.value as ProblemDefinition["options"]["optimization_target"];
+                        return current;
+                      })
+                    }
+                  >
+                    <option value="duration">総所要時間を最小化</option>
+                    <option value="distance">総距離を最小化</option>
+                  </select>
+                </div>
+                <div className="field-group">
                   <label htmlFor="time-limit">計算時間（秒）</label>
                   <input
                     id="time-limit"
@@ -624,22 +653,9 @@ export function PlannerApp() {
                     }
                   />
                 </div>
-                <div className="field-group">
-                  <label htmlFor="distance-unit">距離の計算方法</label>
-                  <select
-                    id="distance-unit"
-                    value={problem.options.distance_unit}
-                    onChange={(event) =>
-                      updateProblem((current) => {
-                        current.options.distance_unit = event.target.value as ProblemDefinition["options"]["distance_unit"];
-                        return current;
-                      })
-                    }
-                  >
-                    <option value="haversine_km">緯度経度ベース</option>
-                    <option value="euclidean">簡易直線距離</option>
-                  </select>
-                </div>
+              </div>
+              <div className="helper-text">
+                行列プロバイダー: OSRM / プロファイル: {problem.options.osrm_profile}
               </div>
               <div className="action-row">
                 <button type="button" className="primary-button" disabled={isLoading} onClick={handleSolve}>
@@ -737,8 +753,23 @@ export function PlannerApp() {
                     <div className="metric-value">{formatNumber(result.summary.total_distance, 1)} km</div>
                   </article>
                   <article className="metric-card">
+                    <div className="metric-label">総所要時間</div>
+                    <div className="metric-value">{formatDuration(result.summary.total_duration_seconds)}</div>
+                  </article>
+                  <article className="metric-card">
                     <div className="metric-label">使用車両数</div>
                     <div className="metric-value">{result.summary.used_vehicles} 台</div>
+                  </article>
+                  <article className="metric-card">
+                    <div className="metric-label">平均積載率</div>
+                    <div className="metric-value">
+                      {result.routes.length === 0
+                        ? "0%"
+                        : `${formatNumber(
+                            result.routes.reduce((sum, route) => sum + route.utilization_rate, 0) / result.routes.length,
+                            1
+                          )}%`}
+                    </div>
                   </article>
                   <article className="metric-card">
                     <div className="metric-label">配送件数</div>
@@ -797,9 +828,11 @@ export function PlannerApp() {
                             </div>
                             <div className="route-metrics">
                               <span>距離 {formatNumber(route.distance, 1)} km</span>
+                              <span>所要時間 {formatDuration(route.duration_seconds)}</span>
                               <span>
                                 積載 {route.load} / {route.capacity}
                               </span>
+                              <span>積載率 {formatNumber(route.utilization_rate, 1)}%</span>
                               <span>訪問 {Math.max(route.stops.length - 2, 0)}件</span>
                             </div>
                           </summary>

@@ -34,7 +34,10 @@ def test_validation_rejects_missing_depot() -> None:
 
 def test_validation_rejects_capacity_shortage() -> None:
     result = validate_problem_definition(
-        build_problem(vehicles=[Vehicle(id="v1", name="車両1", capacity=3)])
+        build_problem(
+            vehicles=[Vehicle(id="v1", name="車両1", capacity=3)],
+            options=SolveOptions(time_limit_seconds=5, allow_unassigned_customers=False),
+        )
     )
 
     assert result.valid is False
